@@ -856,7 +856,18 @@
         <div class="form-grid">
           <div class="form-group">
             <label>Employee Name 员工姓名</label>
-            <input id="employee-name" type="text" placeholder="输入姓名" />
+            <select id="employee-name">
+              <option value="">请选择员工</option>
+              <option value="王师傅">王师傅</option>
+              <option value="尹师傅">尹师傅</option>
+              <option value="赵师傅">赵师傅</option>
+              <option value="邱师傅">邱师傅</option>
+              <option value="小王师傅">小王师傅</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Personal PIN 个人密码</label>
+            <input id="employee-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" placeholder="输入个人6位 PIN" />
           </div>
           <div class="form-group">
             <label>Position 职位</label>
@@ -2946,8 +2957,14 @@ function safeFilenamePart(value) {
 
 function generateResult() {
   var info = getEmployeeInfo();
-  if (!info.name.trim()) {
-    showToast('请先填写员工姓名');
+  var pinInput = document.getElementById('employee-pin');
+  var pin = pinInput.value.trim();
+  if (!info.name) {
+    showToast('请先选择员工');
+    return;
+  }
+  if (!/^\d{6}$/.test(pin)) {
+    showToast('请输入个人6位数字 PIN');
     return;
   }
 
@@ -2966,26 +2983,36 @@ function generateResult() {
   }
 
   var text = buildSummaryText(info);
-  var filename = safeFilenamePart(info.name) + '+' + formatFilenameTime(info.submittedAt) + '.md';
-  var blob = new Blob(['\uFEFF' + text], { type: 'text/markdown;charset=utf-8' });
-  var a = document.createElement('a');
-  var objectUrl = URL.createObjectURL(blob);
-  a.href = objectUrl;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(function() { URL.revokeObjectURL(objectUrl); }, 0);
-  try {
-    localStorage.setItem(storageKey, String(info.submittedAt.getTime()));
-  } catch (error) {
-    console.warn('无法保存本地提交时间记录', error);
-  }
+  var button = document.querySelector('.topbar-actions .btn-primary');
+  button.disabled = true;
+  button.textContent = '正在生成…';
 
-  document.getElementById('result-content').textContent = text;
-  document.getElementById('result-save-status').textContent = '已自动保存：' + filename;
-  document.getElementById('result-modal').classList.add('show');
-  document.body.style.overflow = 'hidden';
+  fetch('/api/save-assessment', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ employeeName: info.name, pin: pin, markdown: text })
+  }).then(function(response) {
+    return response.json().catch(function() { return {}; }).then(function(data) {
+      if (!response.ok) throw new Error(data.error || '提交失败，请稍后重试');
+      return data;
+    });
+  }).then(function(data) {
+    try {
+      localStorage.setItem(storageKey, String(info.submittedAt.getTime()));
+    } catch (error) {
+      console.warn('无法保存本地提交时间记录', error);
+    }
+    pinInput.value = '';
+    document.getElementById('result-content').textContent = text;
+    document.getElementById('result-save-status').textContent = '已安全保存：' + data.filename;
+    document.getElementById('result-modal').classList.add('show');
+    document.body.style.overflow = 'hidden';
+  }).catch(function(error) {
+    showToast(error.message);
+  }).finally(function() {
+    button.disabled = false;
+    button.textContent = '生成结果';
+  });
 }
 
 function closeResultModal(event) {
