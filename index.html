@@ -2881,6 +2881,87 @@ function getSectionScoreText(id) {
   };
 }
 
+function cleanText(value) {
+  return String(value || '').replace(/\s+/g, ' ').trim();
+}
+
+function fieldLabel(field) {
+  var sibling = field.previousElementSibling;
+  while (sibling && sibling.tagName !== 'LABEL') sibling = sibling.previousElementSibling;
+  return sibling ? cleanText(sibling.textContent) : '补充说明';
+}
+
+function appendCommentBlock(lines, container) {
+  if (!container) return;
+  var fields = container.querySelectorAll('textarea');
+  if (!fields.length && !container.querySelector('input[type="checkbox"]:checked')) return;
+
+  lines.push('');
+  lines.push('### 评语与补充记录');
+  lines.push('');
+  fields.forEach(function(field) {
+    lines.push('- **' + fieldLabel(field) + '：** ' + (cleanText(field.value) || '（未填写）'));
+  });
+
+  var checkedOptions = Array.from(container.querySelectorAll('input[type="checkbox"]:checked')).map(function(input) {
+    return cleanText(input.closest('label').textContent);
+  });
+  if (container.querySelector('input[type="checkbox"]')) {
+    lines.push('- **已选发展方向：** ' + (checkedOptions.length ? checkedOptions.join('、') : '（未选择）'));
+  }
+}
+
+function appendDetailedAssessment(lines) {
+  lines.push('## 逐项评分详情');
+  lines.push('');
+
+  for (var sectionId = 1; sectionId <= 7; sectionId++) {
+    var section = document.getElementById('section' + sectionId);
+    if (!section) continue;
+    var title = cleanText(section.querySelector('.card-header h2').textContent);
+    lines.push('### ' + title);
+    lines.push('');
+    lines.push('| 评分项目 | 得分 | 所选行为标准 |');
+    lines.push('| --- | ---: | --- |');
+
+    section.querySelectorAll('.criterion').forEach(function(criterion) {
+      var name = cleanText(criterion.querySelector('.criterion-name').textContent);
+      var checked = criterion.querySelector('.score-radios input[type="radio"]:checked');
+      var score = checked ? checked.value : '未评分';
+      var anchor = '（未评分）';
+      if (checked) {
+        var anchors = criterion.querySelectorAll('.anchors .anchor');
+        var selectedAnchor = anchors[Number(checked.value) - 1];
+        if (selectedAnchor) anchor = cleanText(selectedAnchor.textContent);
+      }
+      lines.push('| ' + escapeMarkdownCell(name) + ' | ' + score + ' | ' + escapeMarkdownCell(anchor) + ' |');
+    });
+
+    appendCommentBlock(lines, section.querySelector('.comments'));
+    var sectionScore = getSectionScoreText(sectionId);
+    lines.push('');
+    lines.push('**本节结果：** 已评 ' + sectionScore.count + ' 项；平均分 ' + sectionScore.avg + '；' +
+      (sectionId === 7 ? '原始合计 ' + sectionScore.weighted + ' / 40' : '加权得分 ' + sectionScore.weighted));
+    lines.push('');
+  }
+}
+
+function appendOverallNotes(lines) {
+  var summary = document.getElementById('summary');
+  if (!summary) return;
+  lines.push('## 综合评语与签核');
+  appendCommentBlock(lines, summary.querySelector('.comments'));
+  lines.push('');
+  lines.push('### 签核姓名');
+  lines.push('');
+  summary.querySelectorAll('.sign-box').forEach(function(box) {
+    var label = cleanText(box.querySelector('label').textContent);
+    var input = box.querySelector('input');
+    lines.push('- **' + label + '：** ' + (cleanText(input.value) || '（未填写）'));
+  });
+  lines.push('');
+}
+
 function buildSummaryText(info) {
   info = info || getEmployeeInfo();
   var lines = [];
@@ -2897,6 +2978,7 @@ function buildSummaryText(info) {
   lines.push('| 项目 | ' + escapeMarkdownCell(info.project || '（未填）') + ' |');
   lines.push('| 评估类型 | ' + escapeMarkdownCell(info.type || '（未填）') + ' |');
   lines.push('');
+  appendDetailedAssessment(lines);
   lines.push('## 各节得分');
   lines.push('');
   lines.push('| 评分部分 | 已评项目 | 平均分 | 加权得分 |');
@@ -2936,6 +3018,7 @@ function buildSummaryText(info) {
   }
 
   lines.push('');
+  appendOverallNotes(lines);
   lines.push('---');
   lines.push('生成时间：' + info.submittedAtText);
   lines.push('');
