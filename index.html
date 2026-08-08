@@ -1,0 +1,3006 @@
+<!DOCTYPE html>
+<html lang="zh-NZ">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carpenter Performance Assessment – Formal Scoring</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --primary: #1e40af;
+      --primary-hover: #1d4ed8;
+      --primary-light: #dbeafe;
+      --accent: #3b82f6;
+      --success: #059669;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --score-bg: #fffbeb;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.07), 0 2px 4px -2px rgba(0,0,0,0.05);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top bar */
+    .topbar {
+      background: #111111;
+      border-bottom: 1px solid #333;
+      padding: 16px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+    }
+    .topbar-brand .brand-text {
+      display: flex;
+      flex-direction: row;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 10px;
+      line-height: 1.3;
+    }
+    .topbar-brand .brand-text .name {
+      font-size: 22px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+    }
+    .topbar-brand .brand-text .tag {
+      font-size: 16px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+    .topbar-brand span.badge-nav {
+      background: var(--primary);
+      color: white;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary {
+      background: transparent;
+      color: #e2e8f0;
+      border: 1px solid #4a5568;
+    }
+    .btn-secondary:hover { background: #2d3748; color: white; }
+    .topbar .btn-primary {
+      background: #dc2626;
+    }
+    .topbar .btn-primary:hover {
+      background: #b91c1c;
+    }
+
+    /* Layout */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 16px 80px;
+    }
+
+    /* Header card */
+    .page-header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #3b82f6 100%);
+      color: white;
+      border-radius: 14px;
+      padding: 28px 32px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-md);
+    }
+    .page-header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .page-header p {
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #fafbfc;
+    }
+    .card-header h2 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 20px;
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+    .badge-danger {
+      background: #fef2f2;
+      color: var(--danger);
+    }
+    .badge-purple {
+      background: #f5f3ff;
+      color: #6d28d9;
+    }
+    .card-body { padding: 20px; }
+
+    /* Form grid */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-size: 14px;
+      color: var(--text);
+      background: white;
+      transition: border-color 0.15s;
+    }
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+
+    /* Rating guide */
+    .rating-guide {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 700px) {
+      .rating-guide { grid-template-columns: 1fr 1fr; }
+    }
+    .rating-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+    .rating-item .score {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .rating-item .label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin: 2px 0;
+    }
+    .rating-item .desc {
+      font-size: 10px;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    /* Section title inside card */
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 16px 0 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .section-title:first-child { margin-top: 0; }
+
+    /* Criterion item */
+    .criterion {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+    .criterion-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+    .criterion-name {
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .criterion-name small {
+      display: block;
+      font-weight: 400;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .score-radios {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .score-radios label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      min-width: 28px;
+    }
+    .score-radios input[type="radio"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin: 0;
+    }
+    .score-radios label:hover {
+      color: var(--primary);
+    }
+
+    /* Anchors grid */
+    .anchors {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0;
+    }
+    @media (max-width: 800px) {
+      .anchors { grid-template-columns: 1fr; }
+    }
+    .anchor {
+      padding: 8px 10px;
+      border-right: 1px solid var(--border);
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--text-secondary);
+    }
+    .anchor:last-child { border-right: none; }
+    .anchor .num {
+      font-weight: 700;
+      color: var(--primary);
+      margin-right: 3px;
+    }
+    @media (max-width: 800px) {
+      .anchor {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        gap: 6px;
+      }
+      .anchor:last-child { border-bottom: none; }
+    }
+
+    /* Comments */
+    .comments {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .comments label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: block;
+      margin-bottom: 4px;
+      margin-top: 10px;
+    }
+    .comments label:first-child { margin-top: 0; }
+    .comments textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-size: 13px;
+      min-height: 56px;
+      resize: vertical;
+      font-family: inherit;
+    }
+    .comments textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+
+    /* Subtotal bar */
+    .subtotal {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: linear-gradient(90deg, #eff6ff, #f0f9ff);
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-top: 14px;
+    }
+    .subtotal .label {
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--primary);
+    }
+    .subtotal .value {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--primary);
+    }
+    .subtotal .stat {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .subtotal .stat .num {
+      min-width: 48px;
+      padding: 5px 10px;
+      border: 1px solid #93c5fd;
+      border-radius: 6px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--primary);
+      background: white;
+    }
+    .subtotal .stat .hint {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .subtotal .progress-hint {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      width: 100%;
+    }
+    .subtotal.purple {
+      background: linear-gradient(90deg, #f5f3ff, #ede9fe);
+      border-color: #c4b5fd;
+    }
+    .subtotal.purple .label,
+    .subtotal.purple .value { color: #6d28d9; }
+    .subtotal.purple .stat .num {
+      border-color: #a78bfa;
+      color: #6d28d9;
+    }
+
+    /* Alert */
+    .alert {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-left: 4px solid var(--danger);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: #991b1b;
+      margin-bottom: 14px;
+    }
+
+    /* Summary table */
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .summary-table th {
+      text-align: left;
+      padding: 10px 12px;
+      background: #f1f5f9;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .summary-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .summary-table tr:last-child td {
+      border-bottom: none;
+      background: #eff6ff;
+      font-weight: 700;
+    }
+    .summary-table input {
+      width: 70px;
+      padding: 5px 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    /* Rating checkboxes */
+    .rating-options {
+      display: grid;
+      gap: 8px;
+    }
+    .rating-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .rating-option:hover { border-color: var(--accent); background: #f8fafc; }
+    .rating-option input { margin-top: 3px; accent-color: var(--primary); }
+    .rating-option .range {
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--primary);
+      min-width: 60px;
+    }
+    .rating-option .info .name {
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .rating-option .info .desc {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Sign off */
+    .sign-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 600px) {
+      .sign-grid { grid-template-columns: 1fr; }
+    }
+    .sign-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .sign-box label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: block;
+      margin-bottom: 6px;
+    }
+    .sign-box input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-size: 13px;
+    }
+
+    /* Footer */
+    .page-footer {
+      text-align: center;
+      padding: 24px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: white;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 9999;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      opacity: 0;
+      transition: opacity 0.25s;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+
+    .result-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(15, 23, 42, 0.72);
+    }
+    .result-modal.show { display: flex; }
+    .result-dialog {
+      width: min(760px, 100%);
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.3);
+    }
+    .result-dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .result-dialog-header h2 { font-size: 18px; }
+    .result-close {
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text-secondary);
+      font-size: 22px;
+      cursor: pointer;
+    }
+    .result-close:hover { background: var(--border); color: var(--text); }
+    .result-content {
+      margin: 0;
+      padding: 20px;
+      overflow: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font: 13px/1.65 "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      color: var(--text);
+      background: #f8fafc;
+    }
+    .result-dialog-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      color: var(--success);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    
+    /* Print - compact for paper hand-fill */
+    @media print {
+      .topbar, .btn, .toast, .topbar-actions { display: none !important; }
+      body {
+        background: white !important;
+        font-size: 8pt !important;
+        line-height: 1.25 !important;
+        color: #000 !important;
+      }
+      .container {
+        padding: 0 !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+      }
+      .page-header {
+        background: #1e3a8a !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        padding: 8px 12px !important;
+        margin-bottom: 6px !important;
+        border-radius: 4px !important;
+      }
+      .page-header h1 { font-size: 12pt !important; margin: 0 !important; }
+      .page-header p { font-size: 8pt !important; margin: 0 !important; opacity: 1 !important; }
+      .card {
+        box-shadow: none !important;
+        border: 1px solid #333 !important;
+        border-radius: 3px !important;
+        margin-bottom: 6px !important;
+        break-inside: auto;
+      }
+      .card-header {
+        padding: 4px 8px !important;
+        background: #eee !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .card-header h2 { font-size: 9pt !important; }
+      .badge { font-size: 7pt !important; padding: 1px 4px !important; }
+      .card-body { padding: 6px 8px !important; }
+      .form-grid { gap: 4px !important; }
+      .form-group label { font-size: 7pt !important; margin-bottom: 1px !important; }
+      .form-group input, .form-group select {
+        padding: 2px 4px !important;
+        font-size: 8pt !important;
+        border: 1px solid #666 !important;
+      }
+      .rating-guide {
+        grid-template-columns: repeat(5, 1fr) !important;
+        gap: 3px !important;
+        margin-bottom: 4px !important;
+      }
+      .rating-item {
+        padding: 3px 4px !important;
+        border: 1px solid #999 !important;
+      }
+      .rating-item .score { font-size: 10pt !important; }
+      .rating-item .label { font-size: 7pt !important; }
+      .rating-item .desc { font-size: 6.5pt !important; }
+      .section-title {
+        font-size: 8pt !important;
+        margin: 6px 0 3px !important;
+        padding-bottom: 2px !important;
+      }
+      .criterion {
+        margin-bottom: 3px !important;
+        border: 1px solid #bbb !important;
+        break-inside: avoid;
+      }
+      .criterion-header {
+        padding: 2px 6px !important;
+        background: #f5f5f5 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .criterion-name {
+        font-size: 7.5pt !important;
+      }
+      .criterion-name small { font-size: 6.5pt !important; }
+      .score-radios {
+        gap: 2px !important;
+      }
+      .score-radios label {
+        min-width: 18px !important;
+        font-size: 7pt !important;
+      }
+      .score-radios input[type="radio"] {
+        width: 12px !important;
+        height: 12px !important;
+      }
+      /* Compact anchors: smaller, less padding */
+      .anchors {
+        grid-template-columns: repeat(5, 1fr) !important;
+      }
+      .anchor {
+        padding: 2px 3px !important;
+        font-size: 6pt !important;
+        line-height: 1.2 !important;
+        border-right: 1px solid #ddd !important;
+      }
+      .anchor .num { font-size: 6.5pt !important; }
+      .comments {
+        margin-top: 4px !important;
+        padding-top: 4px !important;
+      }
+      .comments label {
+        font-size: 7pt !important;
+        margin: 2px 0 1px !important;
+      }
+      .comments textarea {
+        min-height: 28px !important;
+        padding: 2px 4px !important;
+        font-size: 7pt !important;
+        border: 1px solid #999 !important;
+      }
+      .subtotal {
+        padding: 4px 8px !important;
+        margin-top: 4px !important;
+        gap: 6px !important;
+      }
+      .subtotal .label { font-size: 8pt !important; }
+      .subtotal .value { font-size: 8pt !important; gap: 8px !important; }
+      .subtotal .stat .num {
+        min-width: 28px !important;
+        padding: 1px 4px !important;
+        font-size: 8pt !important;
+      }
+      .subtotal .stat .hint { font-size: 7pt !important; }
+      .subtotal .progress-hint { font-size: 7pt !important; }
+      .alert {
+        padding: 3px 6px !important;
+        font-size: 7pt !important;
+        margin-bottom: 4px !important;
+      }
+      .summary-table { font-size: 8pt !important; }
+      .summary-table th, .summary-table td {
+        padding: 3px 5px !important;
+      }
+      .rating-options { gap: 3px !important; }
+      .rating-option {
+        padding: 3px 6px !important;
+      }
+      .rating-option .range { font-size: 8pt !important; min-width: 40px !important; }
+      .rating-option .info .name { font-size: 8pt !important; }
+      .rating-option .info .desc { font-size: 7pt !important; }
+      .sign-grid { gap: 6px !important; }
+      .sign-box { padding: 6px !important; }
+      .sign-box label { font-size: 7pt !important; }
+      .sign-box input { padding: 2px 4px !important; font-size: 8pt !important; }
+      .page-footer {
+        padding: 6px !important;
+        font-size: 7pt !important;
+      }
+      /* Hide detailed anchors on paper - rating guide at top is enough for hand-fill */
+      .anchors { display: none !important; }
+      .criterion-header {
+        border-bottom: none !important;
+      }
+      .criterion {
+        display: flex;
+        align-items: center;
+        border: 1px solid #ccc !important;
+        margin-bottom: 2px !important;
+      }
+      .criterion-header {
+        width: 100%;
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        background: transparent !important;
+        padding: 2px 6px !important;
+      }
+      /* Tighter comments for print */
+      .comments textarea { min-height: 20px !important; }
+      /* Prefer keeping sections together when possible */
+      .card-header { break-after: avoid; }
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-text">
+        <span class="name">Hammertech Builders</span>
+        <span class="tag">Carpenter Performance Assessment</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-primary" onclick="generateResult()" title="查看最终统计结果并自动保存 Markdown 文件">生成结果</button>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- Page Header -->
+    <div class="page-header">
+      <h1>正式评分表 · Formal Scoring</h1>
+      <p>完整保留原版 1–5 分行为锚定标准</p>
+    </div>
+
+    <!-- Employee Info -->
+    <div class="card">
+      <div class="card-header">
+        <h2>员工信息 Employee Information</h2>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Employee Name 员工姓名</label>
+            <input id="employee-name" type="text" placeholder="输入姓名" />
+          </div>
+          <div class="form-group">
+            <label>Position 职位</label>
+            <select id="employee-position">
+              <option value="">请选择</option>
+              <option>Apprentice</option>
+              <option>Junior Carpenter</option>
+              <option>Carpenter</option>
+              <option>Senior Carpenter</option>
+              <option>Leading Hand</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Assessor 评估人</label>
+            <input id="assessment-assessor" type="text" placeholder="主管姓名" />
+          </div>
+          <div class="form-group">
+            <label>Project 项目（可选）</label>
+            <input id="assessment-project" type="text" placeholder="工地/项目名称" />
+          </div>
+          <div class="form-group">
+            <label>Assessment Type 评估类型</label>
+            <select id="assessment-type">
+              <option>Supervisor Review</option>
+              <option>Probation</option>
+              <option>Annual</option>
+              <option>Promotion</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rating Guide -->
+    <div class="card">
+      <div class="card-header">
+        <h2>评分标准 Rating Guide</h2>
+        <span class="badge">全表统一</span>
+      </div>
+      <div class="card-body">
+        <div class="rating-guide">
+          <div class="rating-item">
+            <div class="score">1</div>
+            <div class="label">Needs Improvement</div>
+            <div class="desc">不能独立完成，需要持续指导</div>
+          </div>
+          <div class="rating-item">
+            <div class="score">2</div>
+            <div class="label">Developing</div>
+            <div class="desc">了解基本要求，但仍需帮助，表现不稳定</div>
+          </div>
+          <div class="rating-item">
+            <div class="score">3</div>
+            <div class="label">Competent</div>
+            <div class="desc">能独立完成工作，达到公司要求</div>
+          </div>
+          <div class="rating-item">
+            <div class="score">4</div>
+            <div class="label">Proficient</div>
+            <div class="desc">技术熟练，质量稳定，能帮助他人</div>
+          </div>
+          <div class="rating-item">
+            <div class="score">5</div>
+            <div class="label">Excellent</div>
+            <div class="desc">专家水平，能指导他人并改善团队</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SECTION 1 ==================== -->
+    <div class="card" id="section1">
+      <div class="card-header">
+        <h2>Section 1 · Professional Skills 专业技能</h2>
+        <span class="badge">权重 40%</span>
+      </div>
+      <div class="card-body">
+
+        <div class="section-title">A. Construction Knowledge 施工知识</div>
+
+        <!-- Item -->
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Reading Plans 施工图阅读</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_1" value="1" />1</label>
+              <label><input type="radio" name="score_1" value="2" />2</label>
+              <label><input type="radio" name="score_1" value="3" />3</label>
+              <label><input type="radio" name="score_1" value="4" />4</label>
+              <label><input type="radio" name="score_1" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>无法独立看图，需要指导</div>
+            <div class="anchor"><span class="num">2</span>能看简单图纸，但经常需要帮助</div>
+            <div class="anchor"><span class="num">3</span>能独立阅读住宅施工图并施工</div>
+            <div class="anchor"><span class="num">4</span>能发现图纸问题并主动确认</div>
+            <div class="anchor"><span class="num">5</span>能指导他人识图并提出建议</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Specifications 施工说明</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_2" value="1" />1</label>
+              <label><input type="radio" name="score_2" value="2" />2</label>
+              <label><input type="radio" name="score_2" value="3" />3</label>
+              <label><input type="radio" name="score_2" value="4" />4</label>
+              <label><input type="radio" name="score_2" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>不阅读施工要求</div>
+            <div class="anchor"><span class="num">2</span>偶尔查看，需要提醒</div>
+            <div class="anchor"><span class="num">3</span>能按照施工说明施工</div>
+            <div class="anchor"><span class="num">4</span>主动查阅产品要求</div>
+            <div class="anchor"><span class="num">5</span>熟悉规范并指导团队</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Detail Interpretation 节点理解</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_3" value="1" />1</label>
+              <label><input type="radio" name="score_3" value="2" />2</label>
+              <label><input type="radio" name="score_3" value="3" />3</label>
+              <label><input type="radio" name="score_3" value="4" />4</label>
+              <label><input type="radio" name="score_3" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>不理解施工节点</div>
+            <div class="anchor"><span class="num">2</span>能理解简单节点</div>
+            <div class="anchor"><span class="num">3</span>能完成常见住宅节点</div>
+            <div class="anchor"><span class="num">4</span>能发现节点问题</div>
+            <div class="anchor"><span class="num">5</span>能解决复杂节点问题</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Setting Out 放线</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_4" value="1" />1</label>
+              <label><input type="radio" name="score_4" value="2" />2</label>
+              <label><input type="radio" name="score_4" value="3" />3</label>
+              <label><input type="radio" name="score_4" value="4" />4</label>
+              <label><input type="radio" name="score_4" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>无法独立放线</div>
+            <div class="anchor"><span class="num">2</span>简单放线需要检查</div>
+            <div class="anchor"><span class="num">3</span>能完成正常住宅放线</div>
+            <div class="anchor"><span class="num">4</span>精度高，很少返工</div>
+            <div class="anchor"><span class="num">5</span>能处理复杂放线工作</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Measuring 测量</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_5" value="1" />1</label>
+              <label><input type="radio" name="score_5" value="2" />2</label>
+              <label><input type="radio" name="score_5" value="3" />3</label>
+              <label><input type="radio" name="score_5" value="4" />4</label>
+              <label><input type="radio" name="score_5" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>经常测量错误</div>
+            <div class="anchor"><span class="num">2</span>基本测量需要复核</div>
+            <div class="anchor"><span class="num">3</span>测量准确</div>
+            <div class="anchor"><span class="num">4</span>主动复核关键尺寸</div>
+            <div class="anchor"><span class="num">5</span>能建立测量标准</div>
+          </div>
+        </div>
+
+        <div class="section-title">B. Structural Carpentry 结构木工</div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Foundation Layout 基础定位</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_6" value="1" />1</label>
+              <label><input type="radio" name="score_6" value="2" />2</label>
+              <label><input type="radio" name="score_6" value="3" />3</label>
+              <label><input type="radio" name="score_6" value="4" />4</label>
+              <label><input type="radio" name="score_6" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>不理解要求</div>
+            <div class="anchor"><span class="num">2</span>需要持续指导</div>
+            <div class="anchor"><span class="num">3</span>能完成基本定位</div>
+            <div class="anchor"><span class="num">4</span>精度高并主动检查</div>
+            <div class="anchor"><span class="num">5</span>能指导其他员工</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Floor Framing 地板结构</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_7" value="1" />1</label>
+              <label><input type="radio" name="score_7" value="2" />2</label>
+              <label><input type="radio" name="score_7" value="3" />3</label>
+              <label><input type="radio" name="score_7" value="4" />4</label>
+              <label><input type="radio" name="score_7" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>无法独立施工</div>
+            <div class="anchor"><span class="num">2</span>能完成简单部分</div>
+            <div class="anchor"><span class="num">3</span>能独立完成标准施工</div>
+            <div class="anchor"><span class="num">4</span>质量稳定效率高</div>
+            <div class="anchor"><span class="num">5</span>能处理复杂情况</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Wall Framing 墙体施工</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_8" value="1" />1</label>
+              <label><input type="radio" name="score_8" value="2" />2</label>
+              <label><input type="radio" name="score_8" value="3" />3</label>
+              <label><input type="radio" name="score_8" value="4" />4</label>
+              <label><input type="radio" name="score_8" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>无法独立完成</div>
+            <div class="anchor"><span class="num">2</span>简单墙体需要帮助</div>
+            <div class="anchor"><span class="num">3</span>能完成住宅标准墙体</div>
+            <div class="anchor"><span class="num">4</span>能处理复杂墙体</div>
+            <div class="anchor"><span class="num">5</span>能培训新人</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Bracing Installation 抗震支撑</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_9" value="1" />1</label>
+              <label><input type="radio" name="score_9" value="2" />2</label>
+              <label><input type="radio" name="score_9" value="3" />3</label>
+              <label><input type="radio" name="score_9" value="4" />4</label>
+              <label><input type="radio" name="score_9" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>经常遗漏</div>
+            <div class="anchor"><span class="num">2</span>需要检查</div>
+            <div class="anchor"><span class="num">3</span>按图正确安装</div>
+            <div class="anchor"><span class="num">4</span>主动检查要求</div>
+            <div class="anchor"><span class="num">5</span>能指导团队</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Truss Framing 屋顶结构</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_10" value="1" />1</label>
+              <label><input type="radio" name="score_10" value="2" />2</label>
+              <label><input type="radio" name="score_10" value="3" />3</label>
+              <label><input type="radio" name="score_10" value="4" />4</label>
+              <label><input type="radio" name="score_10" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>无法完成</div>
+            <div class="anchor"><span class="num">2</span>简单屋顶需要帮助</div>
+            <div class="anchor"><span class="num">3</span>能完成标准屋顶</div>
+            <div class="anchor"><span class="num">4</span>能处理复杂屋顶</div>
+            <div class="anchor"><span class="num">5</span>专家水平</div>
+          </div>
+        </div>
+
+        <div class="section-title">C. Weathertightness 防水相关施工</div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Building Wrap 防水膜</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_11" value="1" />1</label>
+              <label><input type="radio" name="score_11" value="2" />2</label>
+              <label><input type="radio" name="score_11" value="3" />3</label>
+              <label><input type="radio" name="score_11" value="4" />4</label>
+              <label><input type="radio" name="score_11" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>不理解安装要求</div>
+            <div class="anchor"><span class="num">2</span>经常需要检查</div>
+            <div class="anchor"><span class="num">3</span>正确安装</div>
+            <div class="anchor"><span class="num">4</span>注重细节和搭接</div>
+            <div class="anchor"><span class="num">5</span>能指导团队</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Flashings 防水板</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_12" value="1" />1</label>
+              <label><input type="radio" name="score_12" value="2" />2</label>
+              <label><input type="radio" name="score_12" value="3" />3</label>
+              <label><input type="radio" name="score_12" value="4" />4</label>
+              <label><input type="radio" name="score_12" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>经常遗漏</div>
+            <div class="anchor"><span class="num">2</span>需要提醒</div>
+            <div class="anchor"><span class="num">3</span>按要求施工</div>
+            <div class="anchor"><span class="num">4</span>能发现风险</div>
+            <div class="anchor"><span class="num">5</span>熟悉复杂节点</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Window Installation 窗安装</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_13" value="1" />1</label>
+              <label><input type="radio" name="score_13" value="2" />2</label>
+              <label><input type="radio" name="score_13" value="3" />3</label>
+              <label><input type="radio" name="score_13" value="4" />4</label>
+              <label><input type="radio" name="score_13" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>无法独立完成</div>
+            <div class="anchor"><span class="num">2</span>需要帮助</div>
+            <div class="anchor"><span class="num">3</span>符合安装要求</div>
+            <div class="anchor"><span class="num">4</span>质量稳定</div>
+            <div class="anchor"><span class="num">5</span>可培训他人</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Cavity Construction 空腔系统</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_14" value="1" />1</label>
+              <label><input type="radio" name="score_14" value="2" />2</label>
+              <label><input type="radio" name="score_14" value="3" />3</label>
+              <label><input type="radio" name="score_14" value="4" />4</label>
+              <label><input type="radio" name="score_14" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>经常返工</div>
+            <div class="anchor"><span class="num">2</span>简单安装</div>
+            <div class="anchor"><span class="num">3</span>独立完成</div>
+            <div class="anchor"><span class="num">4</span>精度高</div>
+            <div class="anchor"><span class="num">5</span>高标准示范</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Cladding 外墙系统</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_15" value="1" />1</label>
+              <label><input type="radio" name="score_15" value="2" />2</label>
+              <label><input type="radio" name="score_15" value="3" />3</label>
+              <label><input type="radio" name="score_15" value="4" />4</label>
+              <label><input type="radio" name="score_15" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>不熟悉</div>
+            <div class="anchor"><span class="num">2</span>需要指导</div>
+            <div class="anchor"><span class="num">3</span>能完成标准施工</div>
+            <div class="anchor"><span class="num">4</span>质量优秀</div>
+            <div class="anchor"><span class="num">5</span>熟悉多种系统</div>
+          </div>
+        </div>
+
+        <div class="section-title">D. Interior & Finishing 室内及收尾</div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Gib Installation 墙面板</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_16" value="1" />1</label>
+              <label><input type="radio" name="score_16" value="2" />2</label>
+              <label><input type="radio" name="score_16" value="3" />3</label>
+              <label><input type="radio" name="score_16" value="4" />4</label>
+              <label><input type="radio" name="score_16" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>不会</div>
+            <div class="anchor"><span class="num">2</span>简单施工</div>
+            <div class="anchor"><span class="num">3</span>达到标准</div>
+            <div class="anchor"><span class="num">4</span>质量优秀</div>
+            <div class="anchor"><span class="num">5</span>指导他人</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Interior Doors 室内门</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_17" value="1" />1</label>
+              <label><input type="radio" name="score_17" value="2" />2</label>
+              <label><input type="radio" name="score_17" value="3" />3</label>
+              <label><input type="radio" name="score_17" value="4" />4</label>
+              <label><input type="radio" name="score_17" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>不会安装</div>
+            <div class="anchor"><span class="num">2</span>需要帮助</div>
+            <div class="anchor"><span class="num">3</span>正确安装</div>
+            <div class="anchor"><span class="num">4</span>精度高</div>
+            <div class="anchor"><span class="num">5</span>专家水平</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Skirting 地角线</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_18" value="1" />1</label>
+              <label><input type="radio" name="score_18" value="2" />2</label>
+              <label><input type="radio" name="score_18" value="3" />3</label>
+              <label><input type="radio" name="score_18" value="4" />4</label>
+              <label><input type="radio" name="score_18" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>做工粗糙</div>
+            <div class="anchor"><span class="num">2</span>一般</div>
+            <div class="anchor"><span class="num">3</span>达标</div>
+            <div class="anchor"><span class="num">4</span>接缝漂亮</div>
+            <div class="anchor"><span class="num">5</span>高端标准</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Architraves 门窗包边</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_19" value="1" />1</label>
+              <label><input type="radio" name="score_19" value="2" />2</label>
+              <label><input type="radio" name="score_19" value="3" />3</label>
+              <label><input type="radio" name="score_19" value="4" />4</label>
+              <label><input type="radio" name="score_19" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>不会</div>
+            <div class="anchor"><span class="num">2</span>需要指导</div>
+            <div class="anchor"><span class="num">3</span>达标</div>
+            <div class="anchor"><span class="num">4</span>精细施工</div>
+            <div class="anchor"><span class="num">5</span>可培训</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Hardware Installation 门锁五金</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_20" value="1" />1</label>
+              <label><input type="radio" name="score_20" value="2" />2</label>
+              <label><input type="radio" name="score_20" value="3" />3</label>
+              <label><input type="radio" name="score_20" value="4" />4</label>
+              <label><input type="radio" name="score_20" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>经常错误</div>
+            <div class="anchor"><span class="num">2</span>偶尔错误</div>
+            <div class="anchor"><span class="num">3</span>正确安装</div>
+            <div class="anchor"><span class="num">4</span>精准施工</div>
+            <div class="anchor"><span class="num">5</span>专业水平</div>
+          </div>
+        </div>
+
+        <div class="section-title">E. Tools & Equipment 工具设备</div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Hand Tools 手工具</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_21" value="1" />1</label>
+              <label><input type="radio" name="score_21" value="2" />2</label>
+              <label><input type="radio" name="score_21" value="3" />3</label>
+              <label><input type="radio" name="score_21" value="4" />4</label>
+              <label><input type="radio" name="score_21" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>不会正确使用</div>
+            <div class="anchor"><span class="num">2</span>基础使用</div>
+            <div class="anchor"><span class="num">3</span>熟练使用</div>
+            <div class="anchor"><span class="num">4</span>高效使用</div>
+            <div class="anchor"><span class="num">5</span>培训别人</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Power Tools 电动工具</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_22" value="1" />1</label>
+              <label><input type="radio" name="score_22" value="2" />2</label>
+              <label><input type="radio" name="score_22" value="3" />3</label>
+              <label><input type="radio" name="score_22" value="4" />4</label>
+              <label><input type="radio" name="score_22" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>不安全</div>
+            <div class="anchor"><span class="num">2</span>需要监督</div>
+            <div class="anchor"><span class="num">3</span>安全使用</div>
+            <div class="anchor"><span class="num">4</span>熟练高效</div>
+            <div class="anchor"><span class="num">5</span>专家水平</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Equipment 设备</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_23" value="1" />1</label>
+              <label><input type="radio" name="score_23" value="2" />2</label>
+              <label><input type="radio" name="score_23" value="3" />3</label>
+              <label><input type="radio" name="score_23" value="4" />4</label>
+              <label><input type="radio" name="score_23" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>不会使用</div>
+            <div class="anchor"><span class="num">2</span>基础操作</div>
+            <div class="anchor"><span class="num">3</span>正确使用</div>
+            <div class="anchor"><span class="num">4</span>精度高</div>
+            <div class="anchor"><span class="num">5</span>能校准指导</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">Tool Care 工具维护</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_24" value="1" />1</label>
+              <label><input type="radio" name="score_24" value="2" />2</label>
+              <label><input type="radio" name="score_24" value="3" />3</label>
+              <label><input type="radio" name="score_24" value="4" />4</label>
+              <label><input type="radio" name="score_24" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>经常损坏或丢失</div>
+            <div class="anchor"><span class="num">2</span>偶尔管理不足</div>
+            <div class="anchor"><span class="num">3</span>正常维护</div>
+            <div class="anchor"><span class="num">4</span>爱护工具</div>
+            <div class="anchor"><span class="num">5</span>树立标准</div>
+          </div>
+        </div>
+
+        <div class="subtotal" data-section="1" data-weight="40">
+          <div class="label">Section 1 小计 · Professional Skills</div>
+          <div class="value">
+            <div class="stat"><span class="hint">已评</span><span class="num" id="s1-count">0</span><span class="hint">/ 24 项</span></div>
+            <div class="stat"><span class="hint">平均分</span><span class="num" id="s1-avg">—</span></div>
+            <div class="stat"><span class="hint">加权得分</span><span class="num" id="s1-weighted">—</span><span class="hint">/ 40</span></div>
+          </div>
+          <div class="progress-hint" id="s1-hint">请完成本节全部评分后自动汇总</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SECTION 2 ==================== -->
+    <div class="card" id="section2">
+      <div class="card-header">
+        <h2>Section 2 · Quality & Workmanship 施工质量</h2>
+        <span class="badge">权重 20%</span>
+      </div>
+      <div class="card-body">
+        <div class="alert">直接影响 CCC 通过率、客户满意度、返工成本与公司利润。</div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">A. Accuracy 施工精度</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_25" value="1" />1</label>
+              <label><input type="radio" name="score_25" value="2" />2</label>
+              <label><input type="radio" name="score_25" value="3" />3</label>
+              <label><input type="radio" name="score_25" value="4" />4</label>
+              <label><input type="radio" name="score_25" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>尺寸、水平、垂直经常错误，需要别人修正</div>
+            <div class="anchor"><span class="num">2</span>基本能完成，但经常需要检查和调整</div>
+            <div class="anchor"><span class="num">3</span>能达到施工要求，尺寸准确，符合标准</div>
+            <div class="anchor"><span class="num">4</span>施工精度稳定，很少需要返工</div>
+            <div class="anchor"><span class="num">5</span>精度达到行业优秀水平，可作为团队标准</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">B. Workmanship 施工工艺</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_26" value="1" />1</label>
+              <label><input type="radio" name="score_26" value="2" />2</label>
+              <label><input type="radio" name="score_26" value="3" />3</label>
+              <label><input type="radio" name="score_26" value="4" />4</label>
+              <label><input type="radio" name="score_26" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>做工粗糙，不符合公司要求</div>
+            <div class="anchor"><span class="num">2</span>做工基本完成，但细节不足</div>
+            <div class="anchor"><span class="num">3</span>达到公司质量标准</div>
+            <div class="anchor"><span class="num">4</span>做工细致，质量稳定，明显高于平均</div>
+            <div class="anchor"><span class="num">5</span>施工质量优秀，可作为示范标准</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">C. Attention to Detail 细节关注</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_27" value="1" />1</label>
+              <label><input type="radio" name="score_27" value="2" />2</label>
+              <label><input type="radio" name="score_27" value="3" />3</label>
+              <label><input type="radio" name="score_27" value="4" />4</label>
+              <label><input type="radio" name="score_27" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>经常忽略细节，需要别人提醒</div>
+            <div class="anchor"><span class="num">2</span>能发现部分问题，但不稳定</div>
+            <div class="anchor"><span class="num">3</span>能完成工作并检查主要细节</div>
+            <div class="anchor"><span class="num">4</span>主动检查细节，提前发现问题</div>
+            <div class="anchor"><span class="num">5</span>对细节要求极高，能提升整体施工质量</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">D. First Time Right 一次完成率</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_28" value="1" />1</label>
+              <label><input type="radio" name="score_28" value="2" />2</label>
+              <label><input type="radio" name="score_28" value="3" />3</label>
+              <label><input type="radio" name="score_28" value="4" />4</label>
+              <label><input type="radio" name="score_28" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>经常需要返工</div>
+            <div class="anchor"><span class="num">2</span>偶尔出现较多修改</div>
+            <div class="anchor"><span class="num">3</span>大部分工作一次完成</div>
+            <div class="anchor"><span class="num">4</span>很少返工，施工前考虑充分</div>
+            <div class="anchor"><span class="num">5</span>几乎零返工，并帮助团队减少错误</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">E. Self Inspection 施工自检</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_29" value="1" />1</label>
+              <label><input type="radio" name="score_29" value="2" />2</label>
+              <label><input type="radio" name="score_29" value="3" />3</label>
+              <label><input type="radio" name="score_29" value="4" />4</label>
+              <label><input type="radio" name="score_29" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>完工后不检查自己的工作</div>
+            <div class="anchor"><span class="num">2</span>简单检查，需要别人提醒</div>
+            <div class="anchor"><span class="num">3</span>完工后能够检查基本质量</div>
+            <div class="anchor"><span class="num">4</span>主动使用检查标准确认质量</div>
+            <div class="anchor"><span class="num">5</span>能系统检查自己和他人的施工质量</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">F. Defect Prevention 错误预防</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_30" value="1" />1</label>
+              <label><input type="radio" name="score_30" value="2" />2</label>
+              <label><input type="radio" name="score_30" value="3" />3</label>
+              <label><input type="radio" name="score_30" value="4" />4</label>
+              <label><input type="radio" name="score_30" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>施工后经常出现问题</div>
+            <div class="anchor"><span class="num">2</span>能解决已发生的问题，但预防意识不足</div>
+            <div class="anchor"><span class="num">3</span>能避免常见施工错误</div>
+            <div class="anchor"><span class="num">4</span>主动发现风险并提前处理</div>
+            <div class="anchor"><span class="num">5</span>能建立方法帮助团队减少缺陷</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">G. Rework Control 返工控制</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_31" value="1" />1</label>
+              <label><input type="radio" name="score_31" value="2" />2</label>
+              <label><input type="radio" name="score_31" value="3" />3</label>
+              <label><input type="radio" name="score_31" value="4" />4</label>
+              <label><input type="radio" name="score_31" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>经常因为错误造成返工</div>
+            <div class="anchor"><span class="num">2</span>偶尔因为准备不足造成返工</div>
+            <div class="anchor"><span class="num">3</span>返工较少，工作符合要求</div>
+            <div class="anchor"><span class="num">4</span>能提前规划，避免大部分返工</div>
+            <div class="anchor"><span class="num">5</span>能帮助团队分析原因并减少返工成本</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">H. Finish Quality 成品质量</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_32" value="1" />1</label>
+              <label><input type="radio" name="score_32" value="2" />2</label>
+              <label><input type="radio" name="score_32" value="3" />3</label>
+              <label><input type="radio" name="score_32" value="4" />4</label>
+              <label><input type="radio" name="score_32" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>完成效果明显低于要求</div>
+            <div class="anchor"><span class="num">2</span>达到基本完成要求，但细节不足</div>
+            <div class="anchor"><span class="num">3</span>成品符合公司标准</div>
+            <div class="anchor"><span class="num">4</span>成品质量优秀，客户满意度高</div>
+            <div class="anchor"><span class="num">5</span>成品达到展示级标准，可作为样板</div>
+          </div>
+        </div>
+
+        <div class="comments">
+          <label>主管评价 · 优势</label>
+          <textarea placeholder="质量方面的优势……"></textarea>
+          <label>需提升的质量项目</label>
+          <textarea placeholder="需要改善的地方……"></textarea>
+          <label>下一阶段改善目标</label>
+          <textarea placeholder="具体目标……"></textarea>
+        </div>
+
+        <div class="subtotal" data-section="2" data-weight="20">
+          <div class="label">Section 2 小计 · Quality & Workmanship</div>
+          <div class="value">
+            <div class="stat"><span class="hint">已评</span><span class="num" id="s2-count">0</span><span class="hint">/ 8 项</span></div>
+            <div class="stat"><span class="hint">平均分</span><span class="num" id="s2-avg">—</span></div>
+            <div class="stat"><span class="hint">加权得分</span><span class="num" id="s2-weighted">—</span><span class="hint">/ 20</span></div>
+          </div>
+          <div class="progress-hint" id="s2-hint">请完成本节全部评分后自动汇总</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SECTION 3 ==================== -->
+    <div class="card" id="section3">
+      <div class="card-header">
+        <h2>Section 3 · Productivity & Organisation 效率与组织</h2>
+        <span class="badge">权重 15%</span>
+      </div>
+      <div class="card-body">
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">A. Work Planning 工作计划</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_33" value="1" />1</label>
+              <label><input type="radio" name="score_33" value="2" />2</label>
+              <label><input type="radio" name="score_33" value="3" />3</label>
+              <label><input type="radio" name="score_33" value="4" />4</label>
+              <label><input type="radio" name="score_33" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>不知道下一步工作，需要别人持续安排</div>
+            <div class="anchor"><span class="num">2</span>能完成安排的工作，但缺少提前计划</div>
+            <div class="anchor"><span class="num">3</span>能根据任务安排自己的工作顺序</div>
+            <div class="anchor"><span class="num">4</span>会提前规划工具、材料和施工步骤</div>
+            <div class="anchor"><span class="num">5</span>能帮助团队规划工作，提高整体效率</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">B. Time Management 时间管理</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_34" value="1" />1</label>
+              <label><input type="radio" name="score_34" value="2" />2</label>
+              <label><input type="radio" name="score_34" value="3" />3</label>
+              <label><input type="radio" name="score_34" value="4" />4</label>
+              <label><input type="radio" name="score_34" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>经常无法按时完成工作，需要提醒</div>
+            <div class="anchor"><span class="num">2</span>偶尔延误，需要帮助调整进度</div>
+            <div class="anchor"><span class="num">3</span>能按照合理时间完成工作</div>
+            <div class="anchor"><span class="num">4</span>工作安排合理，很少出现等待或延误</div>
+            <div class="anchor"><span class="num">5</span>能优化工作流程，提高团队效率</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">C. Preparation & Organisation 准备与组织</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_35" value="1" />1</label>
+              <label><input type="radio" name="score_35" value="2" />2</label>
+              <label><input type="radio" name="score_35" value="3" />3</label>
+              <label><input type="radio" name="score_35" value="4" />4</label>
+              <label><input type="radio" name="score_35" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>开始工作前没有准备，经常缺少工具或材料</div>
+            <div class="anchor"><span class="num">2</span>会准备基本工具，但经常遗漏</div>
+            <div class="anchor"><span class="num">3</span>工作前能够准备所需工具和材料</div>
+            <div class="anchor"><span class="num">4</span>主动检查下一步需求，减少等待时间</div>
+            <div class="anchor"><span class="num">5</span>能提前规划整个施工区域，使团队高效工作</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">D. Productivity 生产效率</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_36" value="1" />1</label>
+              <label><input type="radio" name="score_36" value="2" />2</label>
+              <label><input type="radio" name="score_36" value="3" />3</label>
+              <label><input type="radio" name="score_36" value="4" />4</label>
+              <label><input type="radio" name="score_36" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>工作速度明显低于要求，经常影响进度</div>
+            <div class="anchor"><span class="num">2</span>能完成工作，但效率不稳定</div>
+            <div class="anchor"><span class="num">3</span>能达到公司正常生产标准</div>
+            <div class="anchor"><span class="num">4</span>工作效率高，同时保持良好质量</div>
+            <div class="anchor"><span class="num">5</span>能找到更好的施工方法，提高团队效率</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">E. Material Management 材料管理</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_37" value="1" />1</label>
+              <label><input type="radio" name="score_37" value="2" />2</label>
+              <label><input type="radio" name="score_37" value="3" />3</label>
+              <label><input type="radio" name="score_37" value="4" />4</label>
+              <label><input type="radio" name="score_37" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>经常浪费、损坏或错误使用材料</div>
+            <div class="anchor"><span class="num">2</span>基本使用材料，但需要提醒节约</div>
+            <div class="anchor"><span class="num">3</span>正确使用材料，减少浪费</div>
+            <div class="anchor"><span class="num">4</span>会提前规划下料，主动减少损耗</div>
+            <div class="anchor"><span class="num">5</span>能提出材料优化方案，提高公司利润</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">F. Tool Management 工具管理</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_38" value="1" />1</label>
+              <label><input type="radio" name="score_38" value="2" />2</label>
+              <label><input type="radio" name="score_38" value="3" />3</label>
+              <label><input type="radio" name="score_38" value="4" />4</label>
+              <label><input type="radio" name="score_38" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>经常遗失、损坏工具，不维护设备</div>
+            <div class="anchor"><span class="num">2</span>能基本使用和保管工具，但需要提醒</div>
+            <div class="anchor"><span class="num">3</span>正确使用并维护个人工具</div>
+            <div class="anchor"><span class="num">4</span>主动保养工具，保持最佳状态</div>
+            <div class="anchor"><span class="num">5</span>能建立良好工具管理习惯，并指导新人</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">G. Task Completion 任务完成</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_39" value="1" />1</label>
+              <label><input type="radio" name="score_39" value="2" />2</label>
+              <label><input type="radio" name="score_39" value="3" />3</label>
+              <label><input type="radio" name="score_39" value="4" />4</label>
+              <label><input type="radio" name="score_39" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>经常无法完成安排任务</div>
+            <div class="anchor"><span class="num">2</span>能完成简单任务，但需要跟进</div>
+            <div class="anchor"><span class="num">3</span>能按要求完成工作任务</div>
+            <div class="anchor"><span class="num">4</span>能提前完成任务，并主动检查质量</div>
+            <div class="anchor"><span class="num">5</span>能负责复杂任务并确保团队目标完成</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">H. Site Organisation 现场组织</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_40" value="1" />1</label>
+              <label><input type="radio" name="score_40" value="2" />2</label>
+              <label><input type="radio" name="score_40" value="3" />3</label>
+              <label><input type="radio" name="score_40" value="4" />4</label>
+              <label><input type="radio" name="score_40" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>工作区域混乱，影响安全和效率</div>
+            <div class="anchor"><span class="num">2</span>能保持基本整洁，但需要提醒</div>
+            <div class="anchor"><span class="num">3</span>保持工作区域整洁有序</div>
+            <div class="anchor"><span class="num">4</span>主动管理施工区域，提高效率</div>
+            <div class="anchor"><span class="num">5</span>能建立团队现场管理标准</div>
+          </div>
+        </div>
+
+        <div class="comments">
+          <label>主管评价 · 优势</label>
+          <textarea placeholder="效率方面的优势……"></textarea>
+          <label>需提升的效率项目</label>
+          <textarea placeholder="需要改善的地方……"></textarea>
+          <label>下一阶段改善目标</label>
+          <textarea placeholder="具体目标……"></textarea>
+        </div>
+
+        <div class="subtotal" data-section="3" data-weight="15">
+          <div class="label">Section 3 小计 · Productivity & Organisation</div>
+          <div class="value">
+            <div class="stat"><span class="hint">已评</span><span class="num" id="s3-count">0</span><span class="hint">/ 8 项</span></div>
+            <div class="stat"><span class="hint">平均分</span><span class="num" id="s3-avg">—</span></div>
+            <div class="stat"><span class="hint">加权得分</span><span class="num" id="s3-weighted">—</span><span class="hint">/ 15</span></div>
+          </div>
+          <div class="progress-hint" id="s3-hint">请完成本节全部评分后自动汇总</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SECTION 4 ==================== -->
+    <div class="card" id="section4">
+      <div class="card-header">
+        <h2>Section 4 · Professional Behaviour 职业素养</h2>
+        <span class="badge">权重 10%</span>
+      </div>
+      <div class="card-body">
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">A. Attendance 出勤</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_41" value="1" />1</label>
+              <label><input type="radio" name="score_41" value="2" />2</label>
+              <label><input type="radio" name="score_41" value="3" />3</label>
+              <label><input type="radio" name="score_41" value="4" />4</label>
+              <label><input type="radio" name="score_41" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>经常缺勤或临时请假，影响施工安排</div>
+            <div class="anchor"><span class="num">2</span>偶尔出现出勤问题，需要提醒</div>
+            <div class="anchor"><span class="num">3</span>能保持正常出勤，符合公司要求</div>
+            <div class="anchor"><span class="num">4</span>出勤稳定，很少影响团队计划</div>
+            <div class="anchor"><span class="num">5</span>出勤记录优秀，是团队可靠成员</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">B. Punctuality 守时</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_42" value="1" />1</label>
+              <label><input type="radio" name="score_42" value="2" />2</label>
+              <label><input type="radio" name="score_42" value="3" />3</label>
+              <label><input type="radio" name="score_42" value="4" />4</label>
+              <label><input type="radio" name="score_42" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>经常迟到，影响工作开始</div>
+            <div class="anchor"><span class="num">2</span>偶尔迟到，需要提醒改善</div>
+            <div class="anchor"><span class="num">3</span>能按规定时间到达工作现场</div>
+            <div class="anchor"><span class="num">4</span>通常提前准备，确保准时开始工作</div>
+            <div class="anchor"><span class="num">5</span>始终保持良好时间习惯，并影响团队</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">C. Reliability 可靠性</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_43" value="1" />1</label>
+              <label><input type="radio" name="score_43" value="2" />2</label>
+              <label><input type="radio" name="score_43" value="3" />3</label>
+              <label><input type="radio" name="score_43" value="4" />4</label>
+              <label><input type="radio" name="score_43" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>经常无法完成承诺的工作，需要持续跟进</div>
+            <div class="anchor"><span class="num">2</span>能完成简单任务，但稳定性不足</div>
+            <div class="anchor"><span class="num">3</span>能按要求完成工作，可以被信任</div>
+            <div class="anchor"><span class="num">4</span>主动完成任务，很少需要监督</div>
+            <div class="anchor"><span class="num">5</span>是团队可以依赖的核心员工</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">D. Responsibility 责任心</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_44" value="1" />1</label>
+              <label><input type="radio" name="score_44" value="2" />2</label>
+              <label><input type="radio" name="score_44" value="3" />3</label>
+              <label><input type="radio" name="score_44" value="4" />4</label>
+              <label><input type="radio" name="score_44" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>遇到问题推卸责任</div>
+            <div class="anchor"><span class="num">2</span>需要提醒才处理问题</div>
+            <div class="anchor"><span class="num">3</span>愿意承担自己的工作责任</div>
+            <div class="anchor"><span class="num">4</span>主动发现问题并解决</div>
+            <div class="anchor"><span class="num">5</span>主动承担团队责任，保护公司利益</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">E. Initiative 主动性</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_45" value="1" />1</label>
+              <label><input type="radio" name="score_45" value="2" />2</label>
+              <label><input type="radio" name="score_45" value="3" />3</label>
+              <label><input type="radio" name="score_45" value="4" />4</label>
+              <label><input type="radio" name="score_45" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>总是等待别人安排工作</div>
+            <div class="anchor"><span class="num">2</span>完成任务后需要提醒下一步</div>
+            <div class="anchor"><span class="num">3</span>能主动寻找工作并完成任务</div>
+            <div class="anchor"><span class="num">4</span>主动准备材料、工具，帮助团队</div>
+            <div class="anchor"><span class="num">5</span>主动改善流程，提高团队效率</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">F. Adaptability 适应能力</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_46" value="1" />1</label>
+              <label><input type="radio" name="score_46" value="2" />2</label>
+              <label><input type="radio" name="score_46" value="3" />3</label>
+              <label><input type="radio" name="score_46" value="4" />4</label>
+              <label><input type="radio" name="score_46" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>面对变化容易影响工作</div>
+            <div class="anchor"><span class="num">2</span>需要较长时间适应新的要求</div>
+            <div class="anchor"><span class="num">3</span>能接受工作变化并完成任务</div>
+            <div class="anchor"><span class="num">4</span>能快速适应新情况并调整计划</div>
+            <div class="anchor"><span class="num">5</span>能帮助团队适应变化并解决问题</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">G. Professional Attitude 职业态度</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_47" value="1" />1</label>
+              <label><input type="radio" name="score_47" value="2" />2</label>
+              <label><input type="radio" name="score_47" value="3" />3</label>
+              <label><input type="radio" name="score_47" value="4" />4</label>
+              <label><input type="radio" name="score_47" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>消极工作，影响团队氛围</div>
+            <div class="anchor"><span class="num">2</span>工作态度一般，需要管理</div>
+            <div class="anchor"><span class="num">3</span>保持积极、专业的工作态度</div>
+            <div class="anchor"><span class="num">4</span>主动支持团队，成为正面影响</div>
+            <div class="anchor"><span class="num">5</span>代表公司形象，树立行业标准</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">H. Ownership 主人翁意识</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_48" value="1" />1</label>
+              <label><input type="radio" name="score_48" value="2" />2</label>
+              <label><input type="radio" name="score_48" value="3" />3</label>
+              <label><input type="radio" name="score_48" value="4" />4</label>
+              <label><input type="radio" name="score_48" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>只关注自己的任务，不关心现场</div>
+            <div class="anchor"><span class="num">2</span>完成自己的工作，但缺少主动关注</div>
+            <div class="anchor"><span class="num">3</span>关注自己的工作质量和结果</div>
+            <div class="anchor"><span class="num">4</span>主动保护现场、材料、工具和公司利益</div>
+            <div class="anchor"><span class="num">5</span>像管理自己的项目一样关注整体成果</div>
+          </div>
+        </div>
+
+        <div class="comments">
+          <label>主管评价 · 优势</label>
+          <textarea placeholder="职业素养方面的优势……"></textarea>
+          <label>需提升的行为</label>
+          <textarea placeholder="需要改善的地方……"></textarea>
+          <label>下一阶段改善目标</label>
+          <textarea placeholder="具体目标……"></textarea>
+        </div>
+
+        <div class="subtotal" data-section="4" data-weight="10">
+          <div class="label">Section 4 小计 · Professional Behaviour</div>
+          <div class="value">
+            <div class="stat"><span class="hint">已评</span><span class="num" id="s4-count">0</span><span class="hint">/ 8 项</span></div>
+            <div class="stat"><span class="hint">平均分</span><span class="num" id="s4-avg">—</span></div>
+            <div class="stat"><span class="hint">加权得分</span><span class="num" id="s4-weighted">—</span><span class="hint">/ 10</span></div>
+          </div>
+          <div class="progress-hint" id="s4-hint">请完成本节全部评分后自动汇总</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SECTION 5 ==================== -->
+    <div class="card" id="section5">
+      <div class="card-header">
+        <h2>Section 5 · Teamwork & Communication 团队合作与沟通</h2>
+        <span class="badge">权重 10%</span>
+      </div>
+      <div class="card-body">
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">A. Communication 沟通能力</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_49" value="1" />1</label>
+              <label><input type="radio" name="score_49" value="2" />2</label>
+              <label><input type="radio" name="score_49" value="3" />3</label>
+              <label><input type="radio" name="score_49" value="4" />4</label>
+              <label><input type="radio" name="score_49" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>很少沟通，重要信息经常遗漏</div>
+            <div class="anchor"><span class="num">2</span>能沟通基本信息，但不够主动或清楚</div>
+            <div class="anchor"><span class="num">3</span>能清楚表达工作情况和问题</div>
+            <div class="anchor"><span class="num">4</span>主动沟通施工进度、问题和需求</div>
+            <div class="anchor"><span class="num">5</span>能协调不同人员，有效解决复杂沟通问题</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">B. Teamwork 团队合作</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_50" value="1" />1</label>
+              <label><input type="radio" name="score_50" value="2" />2</label>
+              <label><input type="radio" name="score_50" value="3" />3</label>
+              <label><input type="radio" name="score_50" value="4" />4</label>
+              <label><input type="radio" name="score_50" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>只关注自己的工作，不配合团队</div>
+            <div class="anchor"><span class="num">2</span>能配合工作，但主动性不足</div>
+            <div class="anchor"><span class="num">3</span>能与团队正常合作完成任务</div>
+            <div class="anchor"><span class="num">4</span>主动帮助团队，提高整体效率</div>
+            <div class="anchor"><span class="num">5</span>是团队核心成员，能够带动其他人</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">C. Respect 尊重他人</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_51" value="1" />1</label>
+              <label><input type="radio" name="score_51" value="2" />2</label>
+              <label><input type="radio" name="score_51" value="3" />3</label>
+              <label><input type="radio" name="score_51" value="4" />4</label>
+              <label><input type="radio" name="score_51" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>经常产生冲突，不尊重他人意见</div>
+            <div class="anchor"><span class="num">2</span>基本尊重他人，但沟通方式需要改善</div>
+            <div class="anchor"><span class="num">3</span>能保持专业和尊重的工作关系</div>
+            <div class="anchor"><span class="num">4</span>主动倾听他人意见，促进团队合作</div>
+            <div class="anchor"><span class="num">5</span>成为团队信任和尊重的榜样</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">D. Knowledge Sharing 经验分享</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_52" value="1" />1</label>
+              <label><input type="radio" name="score_52" value="2" />2</label>
+              <label><input type="radio" name="score_52" value="3" />3</label>
+              <label><input type="radio" name="score_52" value="4" />4</label>
+              <label><input type="radio" name="score_52" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>不愿分享经验</div>
+            <div class="anchor"><span class="num">2</span>只有被询问时才分享</div>
+            <div class="anchor"><span class="num">3</span>愿意帮助其他员工解决问题</div>
+            <div class="anchor"><span class="num">4</span>主动指导新人和分享施工经验</div>
+            <div class="anchor"><span class="num">5</span>能系统培养新人，提高团队能力</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">E. Helping Others 团队支持</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_53" value="1" />1</label>
+              <label><input type="radio" name="score_53" value="2" />2</label>
+              <label><input type="radio" name="score_53" value="3" />3</label>
+              <label><input type="radio" name="score_53" value="4" />4</label>
+              <label><input type="radio" name="score_53" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>很少帮助别人，影响团队合作</div>
+            <div class="anchor"><span class="num">2</span>偶尔提供帮助，但需要安排</div>
+            <div class="anchor"><span class="num">3</span>在需要时能够帮助团队</div>
+            <div class="anchor"><span class="num">4</span>主动观察团队需求并提供支持</div>
+            <div class="anchor"><span class="num">5</span>主动提升整个团队表现</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">F. Conflict Resolution 冲突处理</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_54" value="1" />1</label>
+              <label><input type="radio" name="score_54" value="2" />2</label>
+              <label><input type="radio" name="score_54" value="3" />3</label>
+              <label><input type="radio" name="score_54" value="4" />4</label>
+              <label><input type="radio" name="score_54" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>遇到问题容易争执或逃避</div>
+            <div class="anchor"><span class="num">2</span>能解决简单问题，但需要帮助</div>
+            <div class="anchor"><span class="num">3</span>能保持专业并解决一般冲突</div>
+            <div class="anchor"><span class="num">4</span>能主动沟通，找到双方接受的解决方案</div>
+            <div class="anchor"><span class="num">5</span>能处理复杂现场关系，维护团队稳定</div>
+          </div>
+        </div>
+
+        <div class="comments">
+          <label>主管评价 · 优势</label>
+          <textarea placeholder="团队合作方面的优势……"></textarea>
+          <label>需提升的沟通或团队行为</label>
+          <textarea placeholder="需要改善的地方……"></textarea>
+          <label>下一阶段改善目标</label>
+          <textarea placeholder="具体目标……"></textarea>
+        </div>
+
+        <div class="subtotal" data-section="5" data-weight="10">
+          <div class="label">Section 5 小计 · Teamwork & Communication</div>
+          <div class="value">
+            <div class="stat"><span class="hint">已评</span><span class="num" id="s5-count">0</span><span class="hint">/ 6 项</span></div>
+            <div class="stat"><span class="hint">平均分</span><span class="num" id="s5-avg">—</span></div>
+            <div class="stat"><span class="hint">加权得分</span><span class="num" id="s5-weighted">—</span><span class="hint">/ 10</span></div>
+          </div>
+          <div class="progress-hint" id="s5-hint">请完成本节全部评分后自动汇总</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SECTION 6 ==================== -->
+    <div class="card" id="section6">
+      <div class="card-header">
+        <h2>Section 6 · Health & Safety 健康与安全</h2>
+        <span class="badge badge-danger">权重 5% · 门槛项</span>
+      </div>
+      <div class="card-body">
+        <div class="alert">
+          <strong>Non-Negotiable：</strong> 新西兰建筑行业不可妥协项。安全表现差可直接导致总评降级，不论其他分数多高。
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">A. PPE Compliance 个人防护</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_55" value="1" />1</label>
+              <label><input type="radio" name="score_55" value="2" />2</label>
+              <label><input type="radio" name="score_55" value="3" />3</label>
+              <label><input type="radio" name="score_55" value="4" />4</label>
+              <label><input type="radio" name="score_55" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>经常不佩戴要求的PPE，需要反复提醒</div>
+            <div class="anchor"><span class="num">2</span>偶尔忘记PPE，需要提醒</div>
+            <div class="anchor"><span class="num">3</span>能按照公司要求正确使用PPE</div>
+            <div class="anchor"><span class="num">4</span>主动检查并保持良好安全习惯</div>
+            <div class="anchor"><span class="num">5</span>主动提醒和帮助其他员工遵守安全要求</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">B. Safe Work Practices 安全施工</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_56" value="1" />1</label>
+              <label><input type="radio" name="score_56" value="2" />2</label>
+              <label><input type="radio" name="score_56" value="3" />3</label>
+              <label><input type="radio" name="score_56" value="4" />4</label>
+              <label><input type="radio" name="score_56" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>经常采用危险施工方式，忽视安全要求</div>
+            <div class="anchor"><span class="num">2</span>知道基本安全要求，但执行不稳定</div>
+            <div class="anchor"><span class="num">3</span>能按照安全流程完成工作</div>
+            <div class="anchor"><span class="num">4</span>主动考虑风险并选择更安全的方法</div>
+            <div class="anchor"><span class="num">5</span>能指导团队建立良好安全施工习惯</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">C. Hazard Identification 危险识别</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_57" value="1" />1</label>
+              <label><input type="radio" name="score_57" value="2" />2</label>
+              <label><input type="radio" name="score_57" value="3" />3</label>
+              <label><input type="radio" name="score_57" value="4" />4</label>
+              <label><input type="radio" name="score_57" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>不注意现场危险</div>
+            <div class="anchor"><span class="num">2</span>能发现明显危险，但需要提醒</div>
+            <div class="anchor"><span class="num">3</span>能识别常见施工风险</div>
+            <div class="anchor"><span class="num">4</span>主动发现并处理潜在危险</div>
+            <div class="anchor"><span class="num">5</span>能帮助团队改善现场安全环境</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">D. Site Housekeeping 现场整理</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_58" value="1" />1</label>
+              <label><input type="radio" name="score_58" value="2" />2</label>
+              <label><input type="radio" name="score_58" value="3" />3</label>
+              <label><input type="radio" name="score_58" value="4" />4</label>
+              <label><input type="radio" name="score_58" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>工作区域混乱，影响安全</div>
+            <div class="anchor"><span class="num">2</span>能基本整理，但需要提醒</div>
+            <div class="anchor"><span class="num">3</span>保持工作区域整洁安全</div>
+            <div class="anchor"><span class="num">4</span>主动维护现场标准</div>
+            <div class="anchor"><span class="num">5</span>建立并推动团队保持高标准现场</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">E. Tool & Equipment Safety 工具安全</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_59" value="1" />1</label>
+              <label><input type="radio" name="score_59" value="2" />2</label>
+              <label><input type="radio" name="score_59" value="3" />3</label>
+              <label><input type="radio" name="score_59" value="4" />4</label>
+              <label><input type="radio" name="score_59" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>使用工具方式危险，经常违反安全要求</div>
+            <div class="anchor"><span class="num">2</span>基本会使用，但偶尔需要提醒</div>
+            <div class="anchor"><span class="num">3</span>能安全正确使用工具设备</div>
+            <div class="anchor"><span class="num">4</span>主动检查工具状态并避免风险</div>
+            <div class="anchor"><span class="num">5</span>能培训其他员工安全使用设备</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">F. Reporting Issues 问题报告</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_60" value="1" />1</label>
+              <label><input type="radio" name="score_60" value="2" />2</label>
+              <label><input type="radio" name="score_60" value="3" />3</label>
+              <label><input type="radio" name="score_60" value="4" />4</label>
+              <label><input type="radio" name="score_60" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>发现问题不报告</div>
+            <div class="anchor"><span class="num">2</span>需要别人提醒才报告</div>
+            <div class="anchor"><span class="num">3</span>能及时报告安全、质量或施工问题</div>
+            <div class="anchor"><span class="num">4</span>主动提出改善建议</div>
+            <div class="anchor"><span class="num">5</span>积极推动安全文化提升</div>
+          </div>
+        </div>
+
+        <div class="comments">
+          <label>主管评价 · 优势</label>
+          <textarea placeholder="安全方面的优势……"></textarea>
+          <label>需提升的安全行为</label>
+          <textarea placeholder="需要改善的地方……"></textarea>
+          <label>下一阶段改善目标</label>
+          <textarea placeholder="具体目标……"></textarea>
+        </div>
+
+        <div class="subtotal" data-section="6" data-weight="5">
+          <div class="label">Section 6 小计 · Health & Safety</div>
+          <div class="value">
+            <div class="stat"><span class="hint">已评</span><span class="num" id="s6-count">0</span><span class="hint">/ 6 项</span></div>
+            <div class="stat"><span class="hint">平均分</span><span class="num" id="s6-avg">—</span></div>
+            <div class="stat"><span class="hint">加权得分</span><span class="num" id="s6-weighted">—</span><span class="hint">/ 5</span></div>
+          </div>
+          <div class="progress-hint" id="s6-hint">请完成本节全部评分后自动汇总</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== FINAL SUMMARY ==================== -->
+    <div class="card" id="summary">
+      <div class="card-header">
+        <h2>Final Assessment Summary 最终评分汇总</h2>
+      </div>
+      <div class="card-body">
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th>分类</th>
+              <th>权重</th>
+              <th>得分</th>
+              <th>备注</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Professional Skills 专业技能</td>
+              <td>40%</td>
+              <td><strong id="sum-s1">—</strong> / 40</td>
+              <td id="sum-s1-status"></td>
+            </tr>
+            <tr>
+              <td>Quality & Workmanship 施工质量</td>
+              <td>20%</td>
+              <td><strong id="sum-s2">—</strong> / 20</td>
+              <td id="sum-s2-status"></td>
+            </tr>
+            <tr>
+              <td>Productivity & Organisation 效率组织</td>
+              <td>15%</td>
+              <td><strong id="sum-s3">—</strong> / 15</td>
+              <td id="sum-s3-status"></td>
+            </tr>
+            <tr>
+              <td>Professional Behaviour 职业素养</td>
+              <td>10%</td>
+              <td><strong id="sum-s4">—</strong> / 10</td>
+              <td id="sum-s4-status"></td>
+            </tr>
+            <tr>
+              <td>Teamwork & Communication 团队沟通</td>
+              <td>10%</td>
+              <td><strong id="sum-s5">—</strong> / 10</td>
+              <td id="sum-s5-status"></td>
+            </tr>
+            <tr>
+              <td>Health & Safety 健康安全</td>
+              <td>5%</td>
+              <td><strong id="sum-s6">—</strong> / 5</td>
+              <td id="sum-s6-status">门槛项</td>
+            </tr>
+            <tr>
+              <td><strong>Total Score 总分</strong></td>
+              <td><strong>100%</strong></td>
+              <td><strong id="sum-total" style="font-size:16px;color:#1e40af;">—</strong> / 100</td>
+              <td id="sum-total-status"></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div style="margin-top: 24px;">
+          <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 12px;">Overall Performance Rating 综合等级</h3>
+          <div class="rating-options">
+            <label class="rating-option">
+              <input type="radio" name="overall" value="outstanding" />
+              <div class="range">90–100</div>
+              <div class="info">
+                <div class="name">Outstanding 卓越</div>
+                <div class="desc">公司核心员工，可承担高级职责</div>
+              </div>
+            </label>
+            <label class="rating-option">
+              <input type="radio" name="overall" value="excellent" />
+              <div class="range">80–89</div>
+              <div class="info">
+                <div class="name">Excellent 优秀</div>
+                <div class="desc">技术和表现稳定，可考虑晋升发展</div>
+              </div>
+            </label>
+            <label class="rating-option">
+              <input type="radio" name="overall" value="competent" />
+              <div class="range">70–79</div>
+              <div class="info">
+                <div class="name">Competent 合格</div>
+                <div class="desc">达到公司要求，需要持续提升</div>
+              </div>
+            </label>
+            <label class="rating-option">
+              <input type="radio" name="overall" value="developing" />
+              <div class="range">60–69</div>
+              <div class="info">
+                <div class="name">Developing 发展中</div>
+                <div class="desc">部分能力需要培训和改善</div>
+              </div>
+            </label>
+            <label class="rating-option">
+              <input type="radio" name="overall" value="improve" />
+              <div class="range">&lt; 60</div>
+              <div class="info">
+                <div class="name">Improvement Required 需改善</div>
+                <div class="desc">需要制定明确改善计划</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="comments" style="margin-top: 24px;">
+          <label>员工优势（最多 3 点）</label>
+          <textarea placeholder="1. &#10;2. &#10;3."></textarea>
+          <label>需要提升（最多 3 点）</label>
+          <textarea placeholder="1. &#10;2. &#10;3."></textarea>
+          <label>下一阶段目标</label>
+          <textarea placeholder="目标 + 完成日期……"></textarea>
+        </div>
+
+        <div style="margin-top: 24px;">
+          <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 12px;">Sign Off 签核</h3>
+          <div class="sign-grid">
+            <div class="sign-box">
+              <label>Employee 员工签名</label>
+              <input type="text" placeholder="姓名" />
+            </div>
+            <div class="sign-box">
+              <label>Supervisor 主管签名</label>
+              <input type="text" placeholder="姓名" />
+            </div>
+            <div class="sign-box">
+              <label>Manager 经理签名</label>
+              <input type="text" placeholder="姓名" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SECTION 7 Leadership ==================== -->
+    <div class="card" id="section7">
+      <div class="card-header">
+        <h2>Section 7 · Leadership & Supervisory Skills 领导与指导能力</h2>
+        <span class="badge badge-purple">发展评分 · 不计入基础总分</span>
+      </div>
+      <div class="card-body">
+        <div class="alert" style="background:#f5f3ff; border-color:#ddd6fe; border-left-color:#7c3aed; color:#5b21b6;">
+          本章不计入普通 Carpenter 基础总分（Section 1–6 = 100%）。仅作为晋升准备评分，用于评估是否具备成长为 Senior Carpenter / Leading Hand / Foreman 的潜力。
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">A. Leading by Example 榜样作用</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_61" value="1" />1</label>
+              <label><input type="radio" name="score_61" value="2" />2</label>
+              <label><input type="radio" name="score_61" value="3" />3</label>
+              <label><input type="radio" name="score_61" value="4" />4</label>
+              <label><input type="radio" name="score_61" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>自己无法达到公司要求，影响团队</div>
+            <div class="anchor"><span class="num">2</span>基本达到要求，但稳定性不足</div>
+            <div class="anchor"><span class="num">3</span>工作表现符合公司标准</div>
+            <div class="anchor"><span class="num">4</span>始终保持高标准，并影响其他员工</div>
+            <div class="anchor"><span class="num">5</span>成为团队标准和行为榜样</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">B. Training Others 培训新人</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_62" value="1" />1</label>
+              <label><input type="radio" name="score_62" value="2" />2</label>
+              <label><input type="radio" name="score_62" value="3" />3</label>
+              <label><input type="radio" name="score_62" value="4" />4</label>
+              <label><input type="radio" name="score_62" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>不愿意或无法指导别人</div>
+            <div class="anchor"><span class="num">2</span>可以回答简单问题，但缺少方法</div>
+            <div class="anchor"><span class="num">3</span>能指导新人完成基本工作</div>
+            <div class="anchor"><span class="num">4</span>能系统培训 Apprentice 和 Junior Carpenter</div>
+            <div class="anchor"><span class="num">5</span>能培养优秀员工，提高团队能力</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">C. Delegation 任务安排</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_63" value="1" />1</label>
+              <label><input type="radio" name="score_63" value="2" />2</label>
+              <label><input type="radio" name="score_63" value="3" />3</label>
+              <label><input type="radio" name="score_63" value="4" />4</label>
+              <label><input type="radio" name="score_63" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>不理解如何安排工作</div>
+            <div class="anchor"><span class="num">2</span>只能完成自己负责的任务</div>
+            <div class="anchor"><span class="num">3</span>能根据能力分配简单工作</div>
+            <div class="anchor"><span class="num">4</span>能合理安排团队工作，提高效率</div>
+            <div class="anchor"><span class="num">5</span>能根据项目目标优化人员安排</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">D. Quality Leadership 质量管理</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_64" value="1" />1</label>
+              <label><input type="radio" name="score_64" value="2" />2</label>
+              <label><input type="radio" name="score_64" value="3" />3</label>
+              <label><input type="radio" name="score_64" value="4" />4</label>
+              <label><input type="radio" name="score_64" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>不关注其他人的施工质量</div>
+            <div class="anchor"><span class="num">2</span>能发现明显错误，但不会主动处理</div>
+            <div class="anchor"><span class="num">3</span>能检查自己的工作质量</div>
+            <div class="anchor"><span class="num">4</span>能检查并指导其他员工提高质量</div>
+            <div class="anchor"><span class="num">5</span>能建立团队质量标准，减少缺陷</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">E. Problem Solving 解决问题</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_65" value="1" />1</label>
+              <label><input type="radio" name="score_65" value="2" />2</label>
+              <label><input type="radio" name="score_65" value="3" />3</label>
+              <label><input type="radio" name="score_65" value="4" />4</label>
+              <label><input type="radio" name="score_65" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>遇到问题等待别人解决</div>
+            <div class="anchor"><span class="num">2</span>能处理简单问题，需要帮助</div>
+            <div class="anchor"><span class="num">3</span>能独立解决常见施工问题</div>
+            <div class="anchor"><span class="num">4</span>能分析原因并提出解决方案</div>
+            <div class="anchor"><span class="num">5</span>能解决复杂现场问题，并帮助团队</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">F. Decision Making 判断能力</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_66" value="1" />1</label>
+              <label><input type="radio" name="score_66" value="2" />2</label>
+              <label><input type="radio" name="score_66" value="3" />3</label>
+              <label><input type="radio" name="score_66" value="4" />4</label>
+              <label><input type="radio" name="score_66" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>经常做错误决定，需要纠正</div>
+            <div class="anchor"><span class="num">2</span>简单问题可以判断，复杂问题需要帮助</div>
+            <div class="anchor"><span class="num">3</span>能做日常施工判断</div>
+            <div class="anchor"><span class="num">4</span>能考虑质量、成本、时间影响</div>
+            <div class="anchor"><span class="num">5</span>能做成熟现场判断，保护项目利益</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">G. Communication with Supervisor 汇报沟通</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_67" value="1" />1</label>
+              <label><input type="radio" name="score_67" value="2" />2</label>
+              <label><input type="radio" name="score_67" value="3" />3</label>
+              <label><input type="radio" name="score_67" value="4" />4</label>
+              <label><input type="radio" name="score_67" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>不报告问题，导致延误</div>
+            <div class="anchor"><span class="num">2</span>需要提醒才汇报问题</div>
+            <div class="anchor"><span class="num">3</span>能及时报告进度和问题</div>
+            <div class="anchor"><span class="num">4</span>主动提供现场信息和建议</div>
+            <div class="anchor"><span class="num">5</span>能协助主管管理现场</div>
+          </div>
+        </div>
+
+        <div class="criterion">
+          <div class="criterion-header">
+            <div class="criterion-name">H. Mentoring & Coaching 指导与教授</div>
+            <div class="score-radios">
+              <label><input type="radio" name="score_68" value="1" />1</label>
+              <label><input type="radio" name="score_68" value="2" />2</label>
+              <label><input type="radio" name="score_68" value="3" />3</label>
+              <label><input type="radio" name="score_68" value="4" />4</label>
+              <label><input type="radio" name="score_68" value="5" />5</label>
+            </div>
+          </div>
+          <div class="anchors">
+            <div class="anchor"><span class="num">1</span>不愿帮助别人提高</div>
+            <div class="anchor"><span class="num">2</span>偶尔提供帮助</div>
+            <div class="anchor"><span class="num">3</span>愿意分享经验</div>
+            <div class="anchor"><span class="num">4</span>主动培养年轻员工</div>
+            <div class="anchor"><span class="num">5</span>能持续培养下一代技术人员</div>
+          </div>
+        </div>
+
+        <div class="comments">
+          <label>领导能力优势</label>
+          <textarea placeholder="……"></textarea>
+          <label>未来发展方向</label>
+          <div style="display:flex; flex-wrap:wrap; gap:12px; margin:8px 0 12px;">
+            <label style="display:flex; align-items:center; gap:6px; font-size:13px;"><input type="checkbox" /> Senior Carpenter</label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:13px;"><input type="checkbox" /> Leading Hand</label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:13px;"><input type="checkbox" /> Foreman</label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:13px;"><input type="checkbox" /> 技术专家路线</label>
+          </div>
+          <label>需要提升</label>
+          <textarea placeholder="……"></textarea>
+        </div>
+
+        <div class="subtotal purple" data-section="7" data-weight="0">
+          <div class="label">Section 7 小计 · Leadership（不计入基础总分）</div>
+          <div class="value">
+            <div class="stat"><span class="hint">已评</span><span class="num" id="s7-count">0</span><span class="hint">/ 8 项</span></div>
+            <div class="stat"><span class="hint">平均分</span><span class="num" id="s7-avg">—</span></div>
+            <div class="stat"><span class="hint">原始合计</span><span class="num" id="s7-weighted">—</span><span class="hint">/ 40</span></div>
+          </div>
+          <div class="progress-hint" id="s7-hint">请完成本节全部评分后自动汇总</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-footer">
+      Hammertech Builders · Carpenter Performance Assessment Formal Scoring Form<br />
+      完整保留原版 V1.0 行为锚定 · 建议评分前完成 Calibration Workshop<br />
+      Hammertech Builders · 当前为离线表格，数据不会自动上传
+    </div>
+
+  </div>
+
+  <div class="result-modal" id="result-modal" role="dialog" aria-modal="true" aria-labelledby="result-title" onclick="closeResultModal(event)">
+    <div class="result-dialog">
+      <div class="result-dialog-header">
+        <h2 id="result-title">最终统计结果</h2>
+        <button class="result-close" type="button" onclick="closeResultModal()" aria-label="关闭结果弹窗">×</button>
+      </div>
+      <pre class="result-content" id="result-content"></pre>
+      <div class="result-dialog-footer">
+        <span id="result-save-status">Markdown 文件已自动保存</span>
+        <button class="btn btn-primary" type="button" onclick="closeResultModal()">完成</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function() {
+  // Section config: sectionId -> { totalItems, weight, maxWeighted }
+  // Radio names are score_1 ... score_N in document order
+  // We map by finding radios inside each #sectionN card
+
+  const sections = [
+    { id: 1, total: 24, weight: 40, maxW: 40 },
+    { id: 2, total: 8,  weight: 20, maxW: 20 },
+    { id: 3, total: 8,  weight: 15, maxW: 15 },
+    { id: 4, total: 8,  weight: 10, maxW: 10 },
+    { id: 5, total: 6,  weight: 10, maxW: 10 },
+    { id: 6, total: 6,  weight: 5,  maxW: 5  },
+    { id: 7, total: 8,  weight: 0,  maxW: 40 }, // leadership raw sum display as avg*8 approx
+  ];
+
+  function getSectionRadios(sectionId) {
+    const card = document.getElementById('section' + sectionId);
+    if (!card) return [];
+    // unique name groups
+    const names = new Set();
+    card.querySelectorAll('.score-radios input[type="radio"]').forEach(r => names.add(r.name));
+    return Array.from(names);
+  }
+
+  function getSelectedScore(name) {
+    const checked = document.querySelector('input[name="' + name + '"]:checked');
+    return checked ? parseInt(checked.value, 10) : null;
+  }
+
+  function calcSection(sectionId) {
+    const cfg = sections.find(s => s.id === sectionId);
+    if (!cfg) return;
+
+    const names = getSectionRadios(sectionId);
+    const scores = [];
+    names.forEach(n => {
+      const v = getSelectedScore(n);
+      if (v !== null) scores.push(v);
+    });
+
+    const countEl = document.getElementById('s' + sectionId + '-count');
+    const avgEl = document.getElementById('s' + sectionId + '-avg');
+    const weightedEl = document.getElementById('s' + sectionId + '-weighted');
+    const hintEl = document.getElementById('s' + sectionId + '-hint');
+
+    const count = scores.length;
+    const total = names.length || cfg.total;
+
+    if (countEl) countEl.textContent = count;
+
+    if (count === 0) {
+      if (avgEl) avgEl.textContent = '—';
+      if (weightedEl) weightedEl.textContent = '—';
+      if (hintEl) hintEl.textContent = '请开始本节评分，完成全部项目后自动汇总';
+      updateSummary(sectionId, null, null);
+      return;
+    }
+
+    const avg = scores.reduce((a, b) => a + b, 0) / count;
+    const avgRounded = Math.round(avg * 10) / 10;
+
+    // Weighted: (avg / 5) * maxWeighted
+    // For section 7 (no weight), show raw total of scores (sum) out of total*5, or avg display
+    let weighted;
+    if (sectionId === 7) {
+      // show sum of scores as /40 (8 items * 5)
+      const sum = scores.reduce((a, b) => a + b, 0);
+      // scale if not all filled: estimate
+      weighted = count === total ? sum : Math.round((sum / count) * total * 10) / 10;
+    } else {
+      weighted = Math.round((avg / 5) * cfg.maxW * 10) / 10;
+    }
+
+    if (avgEl) avgEl.textContent = avgRounded.toFixed(1);
+    if (weightedEl) weightedEl.textContent = weighted.toFixed(1);
+
+    if (count < total) {
+      if (hintEl) hintEl.textContent = '已评 ' + count + ' / ' + total + ' 项，完成全部后结果更准确';
+    } else {
+      if (hintEl) hintEl.textContent = '✓ 本节已全部评完 · 平均 ' + avgRounded.toFixed(1) + ' 分';
+    }
+
+    updateSummary(sectionId, weighted, count === total);
+    updateTotal();
+  }
+
+  function updateSummary(sectionId, weighted, complete) {
+    if (sectionId === 7) return; // not in base total
+    const sumEl = document.getElementById('sum-s' + sectionId);
+    const statusEl = document.getElementById('sum-s' + sectionId + '-status');
+    if (sumEl) {
+      sumEl.textContent = weighted !== null ? weighted.toFixed(1) : '—';
+    }
+    if (statusEl && sectionId !== 6) {
+      statusEl.textContent = complete ? '✓ 完成' : (weighted !== null ? '部分' : '');
+    }
+    if (statusEl && sectionId === 6) {
+      statusEl.textContent = complete ? '✓ 完成 · 门槛项' : '门槛项';
+    }
+  }
+
+  function updateTotal() {
+    let total = 0;
+    let allReady = true;
+    for (let i = 1; i <= 6; i++) {
+      const el = document.getElementById('sum-s' + i);
+      if (!el || el.textContent === '—') {
+        allReady = false;
+        continue;
+      }
+      total += parseFloat(el.textContent) || 0;
+    }
+    const totalEl = document.getElementById('sum-total');
+    const statusEl = document.getElementById('sum-total-status');
+    if (totalEl) {
+      totalEl.textContent = (total > 0 || allReady) ? total.toFixed(1) : '—';
+    }
+    if (statusEl) {
+      statusEl.textContent = allReady ? '✓ 全部完成' : '';
+    }
+
+    // Auto-select overall rating
+    if (allReady && total > 0) {
+      let rating = 'improve';
+      if (total >= 90) rating = 'outstanding';
+      else if (total >= 80) rating = 'excellent';
+      else if (total >= 70) rating = 'competent';
+      else if (total >= 60) rating = 'developing';
+      const radio = document.querySelector('input[name="overall"][value="' + rating + '"]');
+      if (radio) radio.checked = true;
+    }
+  }
+
+  function recalcAll() {
+    sections.forEach(s => calcSection(s.id));
+  }
+
+  // Listen to all radio changes
+  document.addEventListener('change', function(e) {
+    if (e.target.matches('input[type="radio"][name^="score_"]')) {
+      // find which section
+      const card = e.target.closest('[id^="section"]');
+      if (card) {
+        const id = parseInt(card.id.replace('section', ''), 10);
+        calcSection(id);
+      }
+    }
+  });
+
+  // Initial
+  recalcAll();
+})();
+</script>
+
+
+<script>
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast';
+    t.className = 'toast';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 2200);
+}
+
+function getEmployeeInfo() {
+  var submittedAt = new Date();
+  return {
+    name: document.getElementById('employee-name').value || '',
+    position: document.getElementById('employee-position').value || '',
+    submittedAt: submittedAt,
+    submittedAtText: formatSubmissionTime(submittedAt),
+    assessor: document.getElementById('assessment-assessor').value || '',
+    project: document.getElementById('assessment-project').value || '',
+    type: document.getElementById('assessment-type').value || ''
+  };
+}
+
+function pad2(value) {
+  return String(value).padStart(2, '0');
+}
+
+function formatSubmissionTime(date) {
+  return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate()) +
+    ' ' + pad2(date.getHours()) + ':' + pad2(date.getMinutes());
+}
+
+function formatFilenameTime(date) {
+  return pad2(date.getFullYear() % 100) + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate()) +
+    '_' + pad2(date.getHours()) + pad2(date.getMinutes());
+}
+
+function getSectionScoreText(id) {
+  var avg = document.getElementById('s' + id + '-avg');
+  var weighted = document.getElementById('s' + id + '-weighted');
+  var count = document.getElementById('s' + id + '-count');
+  return {
+    avg: avg ? avg.textContent : '—',
+    weighted: weighted ? weighted.textContent : '—',
+    count: count ? count.textContent : '0'
+  };
+}
+
+function buildSummaryText(info) {
+  info = info || getEmployeeInfo();
+  var lines = [];
+  lines.push('# Carpenter Performance Assessment 木工绩效评估');
+  lines.push('');
+  lines.push('## 员工信息');
+  lines.push('');
+  lines.push('| 项目 | 内容 |');
+  lines.push('| --- | --- |');
+  lines.push('| 员工姓名 | ' + escapeMarkdownCell(info.name || '（未填）') + ' |');
+  lines.push('| 职位 | ' + escapeMarkdownCell(info.position || '（未填）') + ' |');
+  lines.push('| 提交时间 | ' + escapeMarkdownCell(info.submittedAtText) + ' |');
+  lines.push('| 评估人 | ' + escapeMarkdownCell(info.assessor || '（未填）') + ' |');
+  lines.push('| 项目 | ' + escapeMarkdownCell(info.project || '（未填）') + ' |');
+  lines.push('| 评估类型 | ' + escapeMarkdownCell(info.type || '（未填）') + ' |');
+  lines.push('');
+  lines.push('## 各节得分');
+  lines.push('');
+  lines.push('| 评分部分 | 已评项目 | 平均分 | 加权得分 |');
+  lines.push('| --- | ---: | ---: | ---: |');
+
+  var sections = [
+    { id: 1, name: 'Section 1 Professional Skills 专业技能', weight: '40' },
+    { id: 2, name: 'Section 2 Quality & Workmanship 施工质量', weight: '20' },
+    { id: 3, name: 'Section 3 Productivity & Organisation 效率组织', weight: '15' },
+    { id: 4, name: 'Section 4 Professional Behaviour 职业素养', weight: '10' },
+    { id: 5, name: 'Section 5 Teamwork & Communication 团队沟通', weight: '10' },
+    { id: 6, name: 'Section 6 Health & Safety 健康安全', weight: '5' }
+  ];
+
+  sections.forEach(function(s) {
+    var sc = getSectionScoreText(s.id);
+    lines.push('| ' + s.name + ' | ' + sc.count + ' | ' + sc.avg + ' | ' + sc.weighted + ' / ' + s.weight + ' |');
+  });
+
+  var s7 = getSectionScoreText(7);
+  lines.push('| Section 7 Leadership 领导能力（不计入基础总分） | ' + s7.count + ' | ' + s7.avg + ' | ' + s7.weighted + ' / 40 |');
+  lines.push('');
+
+  var totalEl = document.getElementById('sum-total');
+  var total = totalEl ? totalEl.textContent : '—';
+  lines.push('## 最终结果');
+  lines.push('');
+  lines.push('- **Total Score 总分：** ' + total + ' / 100');
+
+  var overall = document.querySelector('input[name="overall"]:checked');
+  if (overall) {
+    var label = overall.closest('label');
+    var ratingName = label ? (label.querySelector('.name') || {}).textContent : overall.value;
+    lines.push('- **综合等级：** ' + (ratingName || overall.value));
+  } else {
+    lines.push('- **综合等级：** （未选择）');
+  }
+
+  lines.push('');
+  lines.push('---');
+  lines.push('生成时间：' + info.submittedAtText);
+  lines.push('');
+  lines.push('Hammertech Builders');
+  return lines.join('\n');
+}
+
+function escapeMarkdownCell(value) {
+  return String(value).replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ');
+}
+
+function safeFilenamePart(value) {
+  return String(value)
+    .trim()
+    .replace(/[\\/:*?"<>|]/g, '_')
+    .replace(/\s+/g, '_')
+    .replace(/^\.+|\.+$/g, '') || '未填写';
+}
+
+function generateResult() {
+  var info = getEmployeeInfo();
+  if (!info.name.trim()) {
+    showToast('请先填写员工姓名');
+    return;
+  }
+
+  var storageKey = 'carpenterAssessmentLastSubmission';
+  var lastSubmission = 0;
+  try {
+    lastSubmission = Number(localStorage.getItem(storageKey)) || 0;
+  } catch (error) {
+    console.warn('无法读取本地提交时间记录', error);
+  }
+  var elapsed = info.submittedAt.getTime() - lastSubmission;
+  if (lastSubmission && elapsed < 60000) {
+    var remaining = Math.ceil((60000 - elapsed) / 1000);
+    showToast('提交过于频繁，请等待 ' + remaining + ' 秒');
+    return;
+  }
+
+  var text = buildSummaryText(info);
+  var filename = safeFilenamePart(info.name) + '+' + formatFilenameTime(info.submittedAt) + '.md';
+  var blob = new Blob(['\uFEFF' + text], { type: 'text/markdown;charset=utf-8' });
+  var a = document.createElement('a');
+  var objectUrl = URL.createObjectURL(blob);
+  a.href = objectUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function() { URL.revokeObjectURL(objectUrl); }, 0);
+  try {
+    localStorage.setItem(storageKey, String(info.submittedAt.getTime()));
+  } catch (error) {
+    console.warn('无法保存本地提交时间记录', error);
+  }
+
+  document.getElementById('result-content').textContent = text;
+  document.getElementById('result-save-status').textContent = '已自动保存：' + filename;
+  document.getElementById('result-modal').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeResultModal(event) {
+  var modal = document.getElementById('result-modal');
+  if (event && event.target !== modal) {
+    return;
+  }
+  modal.classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', function(event) {
+  if (event.key === 'Escape') closeResultModal();
+});
+</script>
+
+</body>
+</html>
